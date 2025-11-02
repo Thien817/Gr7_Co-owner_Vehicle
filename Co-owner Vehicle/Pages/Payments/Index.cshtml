@@ -90,43 +90,78 @@
 <!-- Filters -->
 <div class="card mb-4">
     <div class="card-body">
-        <div class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label small">Trạng thái</label>
-                <select class="form-select">
-                    <option selected>Tất cả</option>
-                    <option>Đã thanh toán</option>
-                    <option>Chờ thanh toán</option>
-                    <option>Đang xử lý</option>
-                    <option>Thất bại</option>
-                </select>
+        <form method="get" asp-page="/Payments/Index">
+            <!-- Preserve sort parameters -->
+            @if (!string.IsNullOrEmpty(Model.SortBy))
+            {
+                <input type="hidden" name="sortBy" value="@Model.SortBy" />
+            }
+            @if (!string.IsNullOrEmpty(Model.SortOrder))
+            {
+                <input type="hidden" name="sortOrder" value="@Model.SortOrder" />
+            }
+            <!-- Preserve other filters -->
+            @if (Model.Status.HasValue)
+            {
+                <input type="hidden" name="status" value="@Model.Status.Value" />
+            }
+            @if (Model.PaymentMethodFilter.HasValue)
+            {
+                <input type="hidden" name="paymentMethodFilter" value="@((int)Model.PaymentMethodFilter.Value)" />
+            }
+            @if (!string.IsNullOrEmpty(Model.DateFilter))
+            {
+                <input type="hidden" name="dateFilter" value="@Model.DateFilter" />
+            }
+            
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small">Trạng thái</label>
+                    <select class="form-select" name="status" asp-for="Status">
+                        <option value="">Tất cả</option>
+                        <option value="@Co_owner_Vehicle.Models.PaymentStatus.Completed">Đã thanh toán</option>
+                        <option value="@Co_owner_Vehicle.Models.PaymentStatus.Pending">Chờ thanh toán</option>
+                        <option value="@Co_owner_Vehicle.Models.PaymentStatus.Processing">Đang xử lý</option>
+                        <option value="@Co_owner_Vehicle.Models.PaymentStatus.Failed">Thất bại</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Phương thức</label>
+                    <select class="form-select" name="paymentMethodFilter" asp-for="PaymentMethodFilter">
+                        <option value="">Tất cả</option>
+                        @foreach (var method in Model.PaymentMethods)
+                        {
+                            var methodName = method switch
+                            {
+                                Co_owner_Vehicle.Models.PaymentMethod.BankTransfer => "Chuyển khoản ngân hàng",
+                                Co_owner_Vehicle.Models.PaymentMethod.EWallet => "Ví điện tử",
+                                Co_owner_Vehicle.Models.PaymentMethod.Cash => "Tiền mặt",
+                                Co_owner_Vehicle.Models.PaymentMethod.CreditCard => "Thẻ tín dụng",
+                                Co_owner_Vehicle.Models.PaymentMethod.Other => "Khác",
+                                _ => method.ToString()
+                            };
+                            <option value="@method">@methodName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Thời gian</label>
+                    <select class="form-select" name="dateFilter" asp-for="DateFilter">
+                        <option value="all">Tất cả</option>
+                        <option value="1day">1 ngày</option>
+                        <option value="1week">1 tuần</option>
+                        <option value="1month">1 tháng</option>
+                        <option value="3months">3 tháng</option>
+                        <option value="1year">1 năm</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-search me-2"></i>Lọc
+                    </button>
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label small">Phương thức</label>
-                <select class="form-select">
-                    <option selected>Tất cả</option>
-                    <option>Chuyển khoản</option>
-                    <option>MoMo</option>
-                    <option>ZaloPay</option>
-                    <option>VNPay</option>
-                    <option>Tiền mặt</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small">Thời gian</label>
-                <select class="form-select">
-                    <option selected>Tháng này</option>
-                    <option>Tháng trước</option>
-                    <option>3 tháng</option>
-                    <option>Tất cả</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <button class="btn btn-outline-primary w-100">
-                    <i class="bi bi-search me-2"></i>Lọc
-                </button>
-            </div>
-        </div>
+        </form>
     </div>
 </div>
 
@@ -142,17 +177,32 @@
                     <tr>
                         <th>Mã GD</th>
                         <th>Nội dung</th>
-                        <th>Ngày</th>
+                        <th>
+                            <a href="@Model.GetSortUrl("date")" class="text-decoration-none text-dark d-flex align-items-center gap-1">
+                                Thời gian
+                                <i class="@Model.GetSortIcon("date")"></i>
+                            </a>
+                        </th>
                         <th>Số tiền</th>
-                        <th>Phương thức</th>
-                        <th>Trạng thái</th>
+                        <th>
+                            <a href="@Model.GetSortUrl("method")" class="text-decoration-none text-dark d-flex align-items-center gap-1">
+                                Phương thức
+                                <i class="@Model.GetSortIcon("method")"></i>
+                            </a>
+                        </th>
+                        <th>
+                            <a href="@Model.GetSortUrl("status")" class="text-decoration-none text-dark d-flex align-items-center gap-1">
+                                Trạng thái
+                                <i class="@Model.GetSortIcon("status")"></i>
+                            </a>
+                        </th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (Model.Payments.Any())
                     {
-                        foreach (var p in Model.Payments.OrderByDescending(p => p.PaymentDate))
+                        foreach (var p in Model.Payments)
                         {
                             var statusBadge = p.Status switch { 
                                 Co_owner_Vehicle.Models.PaymentStatus.Completed => "badge bg-success",
@@ -221,88 +271,93 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <!-- Outstanding Bills -->
-                <div class="alert alert-info mb-4">
-                    <strong><i class="bi bi-info-circle me-2"></i>Công nợ hiện tại</strong>
-                    <div class="mt-3">
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" value="" id="debt1" checked>
-                            <label class="form-check-label d-flex justify-content-between flex-grow-1" for="debt1">
-                                <span>Rửa xe - Tesla Model 3</span>
-                                <strong class="text-danger">120,000₫</strong>
-                            </label>
+                <form method="post" asp-page-handler="ProcessPayment" id="paymentForm">
+                    <!-- Outstanding Bills -->
+                    @if (Model.OutstandingPayments.Any())
+                    {
+                        <div class="alert alert-info mb-4">
+                            <strong><i class="bi bi-info-circle me-2"></i>Công nợ hiện tại</strong>
+                            <div class="mt-3" id="outstandingBills">
+                                @foreach (var payment in Model.OutstandingPayments)
+                                {
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input payment-checkbox" type="checkbox" 
+                                               name="SelectedPaymentIds" 
+                                               value="@payment.PaymentId" 
+                                               id="payment_@payment.PaymentId" 
+                                               checked 
+                                               data-amount="@payment.Amount">
+                                        <label class="form-check-label d-flex justify-content-between flex-grow-1" for="payment_@payment.PaymentId">
+                                            <span>@payment.Description</span>
+                                            <strong class="text-danger">@payment.Amount.ToString("#,##0")₫</strong>
+                                        </label>
+                                    </div>
+                                }
+                                <hr>
+                                <div class="d-flex justify-content-between">
+                                    <strong>Tổng thanh toán:</strong>
+                                    <strong class="text-danger fs-5" id="totalAmount">@Model.OutstandingPayments.Sum(p => p.Amount).ToString("#,##0")₫</strong>
+                                </div>
+                            </div>
                         </div>
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" value="" id="debt2" checked>
-                            <label class="form-check-label d-flex justify-content-between flex-grow-1" for="debt2">
-                                <span>Bảo dưỡng - VinFast VF8</span>
-                                <strong class="text-danger">1,400,000₫</strong>
-                            </label>
+                    }
+                    else
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle me-2"></i>Bạn không có công nợ nào cần thanh toán!
                         </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" value="" id="debt3" checked>
-                            <label class="form-check-label d-flex justify-content-between flex-grow-1" for="debt3">
-                                <span>Phí đỗ xe - Toyota Prius</span>
-                                <strong class="text-danger">880,000₫</strong>
-                            </label>
-                        </div>
-                        <hr>
-                        <div class="d-flex justify-content-between">
-                            <strong>Tổng thanh toán:</strong>
-                            <strong class="text-danger fs-5">2,400,000₫</strong>
-                        </div>
-                    </div>
-                </div>
+                    }
 
-                <!-- Payment Method -->
-                <h6 class="mb-3">Chọn phương thức thanh toán</h6>
-                <div class="row g-3">
-                    <div class="col-6">
-                        <div class="payment-method-card active">
-                            <input type="radio" name="paymentMethod" id="vnpay" checked hidden>
-                            <label for="vnpay" class="w-100">
-                                <i class="bi bi-wallet2 fs-2 text-primary mb-2"></i>
-                                <div class="fw-semibold">VNPay</div>
-                                <small class="text-muted">Thanh toán online</small>
-                            </label>
+                    <!-- Payment Method -->
+                    <h6 class="mb-3">Chọn phương thức thanh toán</h6>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="payment-method-card active">
+                                <input type="radio" name="PaymentMethod" id="vnpay" value="vnpay" asp-for="PaymentMethod" checked hidden>
+                                <label for="vnpay" class="w-100">
+                                    <i class="bi bi-wallet2 fs-2 text-primary mb-2"></i>
+                                    <div class="fw-semibold">VNPay</div>
+                                    <small class="text-muted">Thanh toán online</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="payment-method-card">
+                                <input type="radio" name="PaymentMethod" id="momo" value="momo" asp-for="PaymentMethod" hidden>
+                                <label for="momo" class="w-100">
+                                    <i class="bi bi-phone fs-2 text-danger mb-2"></i>
+                                    <div class="fw-semibold">MoMo</div>
+                                    <small class="text-muted">Ví điện tử MoMo</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="payment-method-card">
+                                <input type="radio" name="PaymentMethod" id="zalopay" value="zalo" asp-for="PaymentMethod" hidden>
+                                <label for="zalopay" class="w-100">
+                                    <i class="bi bi-phone fs-2 text-info mb-2"></i>
+                                    <div class="fw-semibold">ZaloPay</div>
+                                    <small class="text-muted">Ví điện tử ZaloPay</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="payment-method-card">
+                                <input type="radio" name="PaymentMethod" id="bank" value="bank" asp-for="PaymentMethod" hidden>
+                                <label for="bank" class="w-100">
+                                    <i class="bi bi-bank fs-2 text-success mb-2"></i>
+                                    <div class="fw-semibold">Chuyển khoản</div>
+                                    <small class="text-muted">Ngân hàng</small>
+                                </label>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-6">
-                        <div class="payment-method-card">
-                            <input type="radio" name="paymentMethod" id="momo" hidden>
-                            <label for="momo" class="w-100">
-                                <i class="bi bi-phone fs-2 text-danger mb-2"></i>
-                                <div class="fw-semibold">MoMo</div>
-                                <small class="text-muted">Ví điện tử MoMo</small>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="payment-method-card">
-                            <input type="radio" name="paymentMethod" id="zalopay" hidden>
-                            <label for="zalopay" class="w-100">
-                                <i class="bi bi-phone fs-2 text-info mb-2"></i>
-                                <div class="fw-semibold">ZaloPay</div>
-                                <small class="text-muted">Ví điện tử ZaloPay</small>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="payment-method-card">
-                            <input type="radio" name="paymentMethod" id="bank" hidden>
-                            <label for="bank" class="w-100">
-                                <i class="bi bi-bank fs-2 text-success mb-2"></i>
-                                <div class="fw-semibold">Chuyển khoản</div>
-                                <small class="text-muted">Ngân hàng</small>
-                            </label>
-                        </div>
-                    </div>
-                </div>
+                </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button type="button" class="btn btn-primary">
-                    <i class="bi bi-credit-card me-2"></i>Thanh toán 2,400,000₫
+                <button type="submit" form="paymentForm" class="btn btn-primary" id="submitPaymentBtn" @(Model.OutstandingPayments.Count == 0 ? "disabled" : "")>
+                    <i class="bi bi-credit-card me-2"></i>Thanh toán <span id="btnTotalAmount">@Model.OutstandingPayments.Sum(p => p.Amount).ToString("#,##0")</span>₫
                 </button>
             </div>
         </div>
@@ -334,6 +389,24 @@
         margin: 0;
         cursor: pointer;
     }
+
+    /* Sort column header styles */
+    thead th a {
+        transition: color 0.2s ease;
+    }
+
+    thead th a:hover {
+        color: var(--primary) !important;
+    }
+
+    thead th a i {
+        font-size: 0.85rem;
+        opacity: 0.7;
+    }
+
+    thead th a:hover i {
+        opacity: 1;
+    }
 </style>
 
 @section Scripts {
@@ -346,6 +419,45 @@
                 this.querySelector('input[type="radio"]').checked = true;
             });
         });
+
+        // Calculate total amount when checkboxes change
+        function updateTotalAmount() {
+            const checkboxes = document.querySelectorAll('.payment-checkbox:checked');
+            let total = 0;
+            checkboxes.forEach(checkbox => {
+                total += parseFloat(checkbox.getAttribute('data-amount')) || 0;
+            });
+            
+            // Update total display
+            const totalElement = document.getElementById('totalAmount');
+            const btnTotalElement = document.getElementById('btnTotalAmount');
+            const submitBtn = document.getElementById('submitPaymentBtn');
+            
+            if (totalElement) {
+                totalElement.textContent = total.toLocaleString('vi-VN') + '₫';
+            }
+            if (btnTotalElement) {
+                btnTotalElement.textContent = total.toLocaleString('vi-VN');
+            }
+            
+            // Enable/disable submit button
+            if (submitBtn) {
+                if (checkboxes.length > 0 && total > 0) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = submitBtn.textContent.replace(/\d[\d,.]*\d/g, total.toLocaleString('vi-VN'));
+                } else {
+                    submitBtn.disabled = true;
+                }
+            }
+        }
+
+        // Add event listeners to checkboxes
+        document.querySelectorAll('.payment-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', updateTotalAmount);
+        });
+
+        // Initial calculation
+        updateTotalAmount();
     </script>
 }
 

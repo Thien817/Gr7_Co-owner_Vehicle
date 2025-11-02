@@ -66,9 +66,20 @@
                     <div class="col-md-6">
                         <div class="card border-primary payment-method-card">
                             <div class="card-body text-center">
-                                <input type="radio" name="paymentMethod" id="methodBank" value="bank" checked class="form-check-input">
+                                <input type="radio" name="paymentMethod" id="methodVNPay" value="vnpay" asp-for="PaymentMethod" checked class="form-check-input">
+                                <label for="methodVNPay" class="w-100">
+                                    <i class="bi bi-wallet2 fs-1 text-primary mb-2 d-block"></i>
+                                    <strong>VNPay</strong>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-secondary payment-method-card">
+                            <div class="card-body text-center">
+                                <input type="radio" name="paymentMethod" id="methodBank" value="bank" asp-for="PaymentMethod" class="form-check-input">
                                 <label for="methodBank" class="w-100">
-                                    <i class="bi bi-bank fs-1 text-primary mb-2 d-block"></i>
+                                    <i class="bi bi-bank fs-1 text-success mb-2 d-block"></i>
                                     <strong>Chuyển khoản ngân hàng</strong>
                                 </label>
                             </div>
@@ -77,7 +88,7 @@
                     <div class="col-md-6">
                         <div class="card border-secondary payment-method-card">
                             <div class="card-body text-center">
-                                <input type="radio" name="paymentMethod" id="methodMoMo" value="momo" class="form-check-input">
+                                <input type="radio" name="paymentMethod" id="methodMoMo" value="momo" asp-for="PaymentMethod" class="form-check-input">
                                 <label for="methodMoMo" class="w-100">
                                     <i class="bi bi-phone fs-1 text-danger mb-2 d-block"></i>
                                     <strong>Ví điện tử (MoMo)</strong>
@@ -88,21 +99,10 @@
                     <div class="col-md-6">
                         <div class="card border-secondary payment-method-card">
                             <div class="card-body text-center">
-                                <input type="radio" name="paymentMethod" id="methodZalo" value="zalo" class="form-check-input">
+                                <input type="radio" name="paymentMethod" id="methodZalo" value="zalo" asp-for="PaymentMethod" class="form-check-input">
                                 <label for="methodZalo" class="w-100">
                                     <i class="bi bi-phone fs-1 text-info mb-2 d-block"></i>
                                     <strong>Ví điện tử (ZaloPay)</strong>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card border-secondary payment-method-card">
-                            <div class="card-body text-center">
-                                <input type="radio" name="paymentMethod" id="methodCash" value="cash" class="form-check-input">
-                                <label for="methodCash" class="w-100">
-                                    <i class="bi bi-cash-stack fs-1 text-success mb-2 d-block"></i>
-                                    <strong>Tiền mặt</strong>
                                 </label>
                             </div>
                         </div>
@@ -167,12 +167,13 @@
                 </h6>
             </div>
             <div class="card-body">
-                <form>
+                <form method="post">
+                    <input type="hidden" asp-for="ExpenseId" value="@Model.Expense?.ExpenseId" />
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Số tiền thanh toán <span class="text-danger">*</span></label>
                             <div class="input-group">
-                                <input type="number" class="form-control" value="150000" required>
+                                <input type="number" class="form-control" asp-for="Amount" value="@Model.Expense?.Amount" required min="1000" step="1000">
                                 <span class="input-group-text">đ</span>
                             </div>
                         </div>

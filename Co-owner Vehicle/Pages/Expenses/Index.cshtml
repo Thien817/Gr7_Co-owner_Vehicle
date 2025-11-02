@@ -17,6 +17,23 @@
     </a>
 </div>
 
+<!-- TempData Messages -->
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
 <!-- Summary Cards -->
 <div class="row g-3 mb-4">
     <div class="col-md-3">
@@ -249,12 +266,41 @@
                                     @if (expense.Status == ExpenseStatus.Pending && (Model.IsAdmin() || Model.IsStaff()))
                                     {
                                         <div class="btn-group btn-group-sm">
-                                            <button class="btn btn-success" title="Duyệt">
-                                                <i class="bi bi-check-lg"></i>
-                                            </button>
-                                            <button class="btn btn-danger" title="Từ chối">
+                                            <form method="post" asp-page-handler="Approve" asp-route-id="@expense.ExpenseId" style="display: inline;">
+                                                <button type="submit" class="btn btn-success" title="Duyệt" onclick="return confirm('Bạn có chắc chắn muốn duyệt chi phí này?');">
+                                                    <i class="bi bi-check-lg"></i>
+                                                </button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger" title="Từ chối" data-bs-toggle="modal" data-bs-target="#rejectModal_@expense.ExpenseId">
                                                 <i class="bi bi-x-lg"></i>
                                             </button>
+                                        </div>
+                                        
+                                        <!-- Reject Modal -->
+                                        <div class="modal fade" id="rejectModal_@expense.ExpenseId" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header bg-danger text-white">
+                                                        <h5 class="modal-title">
+                                                            <i class="bi bi-x-circle me-2"></i>Từ chối chi phí
+                                                        </h5>
+                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <form method="post" asp-page-handler="Reject" asp-route-id="@expense.ExpenseId">
+                                                        <div class="modal-body">
+                                                            <p>Bạn có chắc chắn muốn từ chối chi phí <strong>@expense.ExpenseTitle</strong>?</p>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Lý do từ chối <span class="text-danger">*</span></label>
+                                                                <textarea class="form-control" asp-for="RejectionReason" rows="3" placeholder="Nhập lý do từ chối..." required></textarea>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                                            <button type="submit" class="btn btn-danger">Xác nhận từ chối</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
                                         </div>
                                     }
                                     else

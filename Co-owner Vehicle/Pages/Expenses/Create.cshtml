@@ -30,79 +30,71 @@
                 </h6>
             </div>
             <div class="card-body">
-                <form>
+                <form method="post" id="expenseForm">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Chọn xe <span class="text-danger">*</span></label>
-                            <select class="form-select" required>
+                            <select class="form-select" id="vehicleSelect" asp-for="VehicleId" required>
                                 <option value="">-- Chọn xe --</option>
-                                <option>Tesla Model 3 - 30A-12345</option>
-                                <option>Toyota Prius - 30B-67890</option>
-                                <option>Honda Civic - 30C-11111</option>
-                                <option>VinFast VF8 - 30D-22222</option>
+                                @foreach (var vehicle in Model.Vehicles)
+                                {
+                                    <option value="@vehicle.VehicleId">@vehicle.Brand @vehicle.Model - @vehicle.LicensePlate</option>
+                                }
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Chọn nhóm <span class="text-danger">*</span></label>
-                            <select class="form-select" required>
+                            <select class="form-select" id="groupSelect" asp-for="GroupId" required>
                                 <option value="">-- Chọn nhóm --</option>
-                                <option>Nhóm Tesla Model 3</option>
-                                <option>Nhóm Toyota Prius</option>
+                                @foreach (var group in Model.Groups)
+                                {
+                                    <option value="@group.CoOwnerGroupId" data-vehicle-id="@group.VehicleId">@group.GroupName</option>
+                                }
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Danh mục chi phí <span class="text-danger">*</span></label>
-                            <select class="form-select" required>
+                            <select class="form-select" asp-for="ExpenseCategoryId" required>
                                 <option value="">-- Chọn danh mục --</option>
-                                <option>Phí sạc điện</option>
-                                <option>Bảo dưỡng định kỳ</option>
-                                <option>Bảo hiểm xe</option>
-                                <option>Đăng kiểm</option>
-                                <option>Vệ sinh xe</option>
-                                <option>Sửa chữa</option>
-                                <option>Nhiên liệu</option>
-                                <option>Khác</option>
+                                @foreach (var category in Model.Categories)
+                                {
+                                    <option value="@category.ExpenseCategoryId">@category.CategoryName</option>
+                                }
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Nhà cung cấp</label>
-                            <input type="text" class="form-control" placeholder="Tên nhà cung cấp">
+                            <input type="text" class="form-control" asp-for="VendorName" placeholder="Tên nhà cung cấp">
                         </div>
                         <div class="col-12">
                             <label class="form-label">Tiêu đề chi phí <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" placeholder="VD: Phí sạc điện tháng 10/2024" required>
+                            <input type="text" class="form-control" asp-for="ExpenseTitle" placeholder="VD: Phí sạc điện tháng 10/2024" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Số tiền <span class="text-danger">*</span></label>
                             <div class="input-group">
-                                <input type="number" class="form-control" placeholder="500000" required>
+                                <input type="number" class="form-control" id="amountInput" asp-for="Amount" placeholder="500000" step="1000" min="0" required>
                                 <span class="input-group-text">đ</span>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Ngày chi <span class="text-danger">*</span></label>
-                            <input type="date" class="form-control" required>
+                            <input type="date" class="form-control" asp-for="ExpenseDate" value="@DateTime.Now.ToString("yyyy-MM-dd")" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Phương thức chia <span class="text-danger">*</span></label>
-                            <select class="form-select" required>
-                                <option value="1">Theo tỷ lệ sở hữu</option>
-                                <option value="2">Theo mức độ sử dụng</option>
-                                <option value="3">Chia đều</option>
-                                <option value="4">Tùy chỉnh</option>
+                            <select class="form-select" id="splitMethodSelect" asp-for="SplitMethod" asp-items="Html.GetEnumSelectList<SplitMethod>()" required>
+                                <option value="">-- Chọn phương thức --</option>
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Trạng thái</label>
-                            <select class="form-select">
-                                <option value="1" selected>Chờ duyệt</option>
-                                <option value="2">Đã duyệt</option>
-                                <option value="3">Từ chối</option>
+                            <select class="form-select" asp-for="Status" asp-items="Html.GetEnumSelectList<ExpenseStatus>()">
                             </select>
                         </div>
                         <div class="col-12">
                             <label class="form-label">Mô tả</label>
-                            <textarea class="form-control" rows="4" placeholder="Mô tả chi tiết về chi phí này..."></textarea>
+                            <textarea class="form-control" rows="4" asp-for="Description" placeholder="Mô tả chi tiết về chi phí này..."></textarea>
                         </div>
                         <div class="col-12">
                             <label class="form-label">Hóa đơn / Biên lai</label>
@@ -163,31 +155,10 @@
                 </h6>
             </div>
             <div class="card-body">
-                <p class="text-muted small mb-3">Nhập số tiền để xem phân bổ tự động</p>
-                <div class="list-group list-group-flush">
-                    <div class="list-group-item px-0">
-                        <div class="d-flex justify-content-between">
-                            <span>Nguyễn Văn A (30%)</span>
-                            <strong class="text-primary">-</strong>
-                        </div>
-                    </div>
-                    <div class="list-group-item px-0">
-                        <div class="d-flex justify-content-between">
-                            <span>Lê Thị B (30%)</span>
-                            <strong class="text-primary">-</strong>
-                        </div>
-                    </div>
-                    <div class="list-group-item px-0">
-                        <div class="d-flex justify-content-between">
-                            <span>Trần Văn C (25%)</span>
-                            <strong class="text-primary">-</strong>
-                        </div>
-                    </div>
-                    <div class="list-group-item px-0">
-                        <div class="d-flex justify-content-between">
-                            <span>Phạm Văn D (15%)</span>
-                            <strong class="text-primary">-</strong>
-                        </div>
+                <p class="text-muted small mb-3">Chọn nhóm và nhập số tiền để xem phân bổ tự động</p>
+                <div class="list-group list-group-flush" id="splitPreview">
+                    <div class="list-group-item px-0 text-center text-muted">
+                        <small>Vui lòng chọn nhóm để xem phân bổ</small>
                     </div>
                 </div>
             </div>
@@ -195,3 +166,134 @@
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        // Ownership shares data từ server
+        const ownershipSharesData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GroupOwnershipShares));
+
+        const groupSelect = document.getElementById('groupSelect');
+        const amountInput = document.getElementById('amountInput');
+        const splitMethodSelect = document.getElementById('splitMethodSelect');
+        const splitPreview = document.getElementById('splitPreview');
+
+        function updateSplitPreview() {
+            const groupId = parseInt(groupSelect.value);
+            const amount = parseFloat(amountInput.value) || 0;
+            const splitMethod = parseInt(splitMethodSelect.value);
+
+            splitPreview.innerHTML = '';
+
+            if (!groupId) {
+                splitPreview.innerHTML = '<div class="list-group-item px-0 text-center text-muted"><small>Vui lòng chọn nhóm để xem phân bổ</small></div>';
+                return;
+            }
+
+            const shares = ownershipSharesData[groupId] || [];
+            
+            if (shares.length === 0) {
+                splitPreview.innerHTML = '<div class="list-group-item px-0 text-center text-muted"><small>Nhóm này chưa có thông tin tỷ lệ sở hữu</small></div>';
+                return;
+            }
+
+            // Tính toán split dựa trên phương thức
+            let splitResults = [];
+            
+            if (splitMethod === 1) { // ByOwnership
+                shares.forEach(share => {
+                    const userAmount = amount * (share.percentage / 100);
+                    splitResults.push({
+                        userName: share.userName || `User ${share.userId}`,
+                        percentage: share.percentage,
+                        amount: userAmount
+                    });
+                });
+            } else if (splitMethod === 3) { // Equal
+                const equalAmount = amount / shares.length;
+                shares.forEach(share => {
+                    splitResults.push({
+                        userName: share.user?.fullName || share.user?.firstName + ' ' + share.user?.lastName || `User ${share.userId}`,
+                        percentage: (100 / shares.length),
+                        amount: equalAmount
+                    });
+                });
+            } else {
+                // ByUsage hoặc Custom - tạm thời dùng Equal
+                const equalAmount = amount / shares.length;
+                shares.forEach(share => {
+                    splitResults.push({
+                        userName: share.user?.fullName || share.user?.firstName + ' ' + share.user?.lastName || `User ${share.userId}`,
+                        percentage: (100 / shares.length),
+                        amount: equalAmount
+                    });
+                });
+            }
+
+            // Hiển thị kết quả
+            if (amount > 0) {
+                splitResults.forEach(result => {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item px-0';
+                    item.innerHTML = `
+                        <div class="d-flex justify-content-between">
+                            <span>${result.userName} (${result.percentage.toFixed(1)}%)</span>
+                            <strong class="text-primary">${result.amount.toLocaleString('vi-VN')}₫</strong>
+                        </div>
+                    `;
+                    splitPreview.appendChild(item);
+                });
+            } else {
+                splitResults.forEach(result => {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item px-0';
+                    item.innerHTML = `
+                        <div class="d-flex justify-content-between">
+                            <span>${result.userName} (${result.percentage.toFixed(1)}%)</span>
+                            <strong class="text-primary">-</strong>
+                        </div>
+                    `;
+                    splitPreview.appendChild(item);
+                });
+            }
+        }
+
+        // Event listeners
+        if (groupSelect) groupSelect.addEventListener('change', updateSplitPreview);
+        if (amountInput) amountInput.addEventListener('input', updateSplitPreview);
+        if (splitMethodSelect) splitMethodSelect.addEventListener('change', updateSplitPreview);
+
+        // Filter groups based on vehicle selection
+        const vehicleSelect = document.getElementById('vehicleSelect');
+        if (vehicleSelect) {
+            vehicleSelect.addEventListener('change', function() {
+                const vehicleId = parseInt(this.value);
+                const groupOptions = groupSelect.querySelectorAll('option');
+                
+                groupOptions.forEach(option => {
+                    if (option.value === '') {
+                        option.style.display = '';
+                        return;
+                    }
+                    
+                    const optionVehicleId = parseInt(option.getAttribute('data-vehicle-id'));
+                    if (vehicleId && optionVehicleId !== vehicleId) {
+                        option.style.display = 'none';
+                    } else {
+                        option.style.display = '';
+                    }
+                });
+                
+                // Reset group selection if current group doesn't match vehicle
+                if (vehicleId && groupSelect.value) {
+                    const selectedOption = groupSelect.querySelector(`option[value="${groupSelect.value}"]`);
+                    if (selectedOption) {
+                        const selectedGroupVehicleId = parseInt(selectedOption.getAttribute('data-vehicle-id') || '0');
+                        if (selectedGroupVehicleId !== vehicleId) {
+                            groupSelect.value = '';
+                            updateSplitPreview();
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}
