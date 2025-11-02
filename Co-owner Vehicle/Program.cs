@@ -81,6 +81,9 @@ builder.Services.AddScoped<IServiceRecordService, ServiceRecordService>();
 builder.Services.AddScoped<IReportsService, ReportsService>();
 builder.Services.AddScoped<ICheckInOutService, CheckInOutService>();
 
+// Register Payment Gateway Services
+builder.Services.AddScoped<IPaymentGatewayService, VNPayService>();
+
 // Register DAL Repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();

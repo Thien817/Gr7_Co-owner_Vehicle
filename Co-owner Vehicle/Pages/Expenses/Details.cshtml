@@ -41,14 +41,32 @@
                         <i class="bi bi-receipt-cutoff fs-1 text-primary"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <h4 class="fw-bold mb-2">Phí sạc điện tháng 10/2024</h4>
+                        <h4 class="fw-bold mb-2">@Model.Expense?.ExpenseTitle</h4>
                         <div class="d-flex gap-3 flex-wrap mb-2">
-                            <span class="badge bg-success fs-6">Đã duyệt</span>
-                            <span class="badge bg-info">Sạc điện</span>
-                            <span class="badge bg-secondary">Theo tỷ lệ sở hữu</span>
+                            @{
+                                var statusBadge = Model.Expense?.Status switch
+                                {
+                                    ExpenseStatus.Pending => ("bg-warning", "Chờ duyệt"),
+                                    ExpenseStatus.Approved => ("bg-success", "Đã duyệt"),
+                                    ExpenseStatus.Rejected => ("bg-danger", "Từ chối"),
+                                    ExpenseStatus.Paid => ("bg-info", "Đã thanh toán"),
+                                    _ => ("bg-secondary", "Không xác định")
+                                };
+                                var splitMethodText = Model.Expense?.SplitMethod switch
+                                {
+                                    SplitMethod.ByOwnership => "Theo tỷ lệ sở hữu",
+                                    SplitMethod.ByUsage => "Theo mức độ sử dụng",
+                                    SplitMethod.Equal => "Chia đều",
+                                    SplitMethod.Custom => "Tùy chỉnh",
+                                    _ => "Không xác định"
+                                };
+                            }
+                            <span class="badge @statusBadge.Item1 fs-6">@statusBadge.Item2</span>
+                            <span class="badge bg-info">@Model.Expense?.ExpenseCategory?.CategoryName</span>
+                            <span class="badge bg-secondary">@splitMethodText</span>
                         </div>
                         <p class="text-muted mb-0">
-                            Chi phí sạc điện tháng 10/2024 tại trạm sạc VinFast
+                            @(Model.Expense?.Description ?? "Không có mô tả")
                         </p>
                     </div>
                 </div>
@@ -56,67 +74,84 @@
                 <div class="row g-3 mt-3">
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Số tiền</label>
-                        <h3 class="fw-bold text-primary mb-0">500,000 đ</h3>
+                        <h3 class="fw-bold text-primary mb-0">@(Model.Expense?.Amount.ToString("N0") ?? "0")₫</h3>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Ngày chi phí</label>
-                        <p class="mb-0">18/10/2024</p>
+                        <p class="mb-0">@(Model.Expense?.ExpenseDate.ToString("dd/MM/yyyy") ?? "")</p>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Xe</label>
                         <p class="mb-0">
-                            <i class="bi bi-car-front me-1"></i>Tesla Model 3 - 30A-12345
+                            <i class="bi bi-car-front me-1"></i>@(Model.Expense?.Vehicle?.Brand ?? "") @(Model.Expense?.Vehicle?.Model ?? "") - @(Model.Expense?.Vehicle?.LicensePlate ?? "")
                         </p>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Nhóm</label>
                         <p class="mb-0">
-                            <i class="bi bi-people me-1"></i>Nhóm Tesla Model 3
+                            <i class="bi bi-people me-1"></i>@(Model.Expense?.CoOwnerGroup?.GroupName ?? "")
                         </p>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label small text-muted">Người tạo</label>
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-xs bg-primary text-white me-2">NV</div>
-                            <span>Nguyễn Văn A</span>
+                    @if (!string.IsNullOrEmpty(Model.Expense?.VendorName))
+                    {
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Nhà cung cấp</label>
+                            <p class="mb-0">@Model.Expense.VendorName</p>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small text-muted">Người duyệt</label>
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-xs bg-success text-white me-2">LT</div>
-                            <span>Lê Thị B</span>
-                        </div>
-                    </div>
+                    }
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Ngày tạo</label>
-                        <p class="mb-0">18/10/2024 09:30</p>
+                        <p class="mb-0">@(Model.Expense?.CreatedAt.ToString("dd/MM/yyyy HH:mm") ?? "")</p>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label small text-muted">Ngày duyệt</label>
-                        <p class="mb-0">20/10/2024 14:15</p>
-                    </div>
+                    @if (Model.Expense?.ApprovedByUser != null)
+                    {
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Người duyệt</label>
+                            <div class="d-flex align-items-center">
+                                @{
+                                    var approverName = Model.Expense.ApprovedByUser.FullName ?? (Model.Expense.ApprovedByUser.FirstName + " " + Model.Expense.ApprovedByUser.LastName).Trim();
+                                    var approverInitials = approverName.Split(' ').Take(2).Select(n => n[0]).Aggregate("", (a, b) => a + b).ToUpper();
+                                    if (string.IsNullOrEmpty(approverInitials)) approverInitials = "U";
+                                }
+                                <div class="avatar-xs bg-success text-white me-2">@approverInitials</div>
+                                <span>@approverName</span>
+                            </div>
+                        </div>
+                    }
+                    @if (Model.Expense?.ApprovedAt.HasValue == true)
+                    {
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Ngày duyệt</label>
+                            <p class="mb-0">@Model.Expense.ApprovedAt.Value.ToString("dd/MM/yyyy HH:mm")</p>
+                        </div>
+                    }
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-light">
                     <div class="card-body">
                         <h6 class="mb-3">Tóm tắt</h6>
+                        @{
+                            var totalAmount = Model.Expense?.Amount ?? 0;
+                            var paidAmount = Model.Payments.Where(p => p.Status == PaymentStatus.Completed).Sum(p => p.Amount);
+                            var outstanding = totalAmount - paidAmount;
+                            var memberCount = Model.Split?.Count ?? 0;
+                        }
                         <div class="mb-3 pb-3 border-bottom">
                             <small class="text-muted">Tổng số tiền</small>
-                            <h4 class="fw-bold mb-0">500,000 đ</h4>
+                            <h4 class="fw-bold mb-0">@totalAmount.ToString("N0")₫</h4>
                         </div>
                         <div class="mb-3 pb-3 border-bottom">
                             <small class="text-muted">Đã thanh toán</small>
-                            <h4 class="fw-bold text-success mb-0">500,000 đ</h4>
+                            <h4 class="fw-bold text-success mb-0">@paidAmount.ToString("N0")₫</h4>
                         </div>
                         <div class="mb-3 pb-3 border-bottom">
                             <small class="text-muted">Còn nợ</small>
-                            <h4 class="fw-bold text-danger mb-0">0 đ</h4>
+                            <h4 class="fw-bold @(outstanding > 0 ? "text-danger" : "text-success") mb-0">@outstanding.ToString("N0")₫</h4>
                         </div>
                         <div>
                             <small class="text-muted">Số thành viên</small>
-                            <h6 class="fw-bold mb-0">4 thành viên</h6>
+                            <h6 class="fw-bold mb-0">@memberCount thành viên</h6>
                         </div>
                     </div>
                 </div>
@@ -138,91 +173,103 @@
             <div class="card-body">
                 <div class="mb-3">
                     <small class="text-muted">Phương thức chia:</small>
-                    <span class="badge bg-info ms-2">Theo tỷ lệ sở hữu</span>
+                    @{
+                        var splitMethodDisplay = Model.Expense?.SplitMethod switch
+                        {
+                            SplitMethod.ByOwnership => "Theo tỷ lệ sở hữu",
+                            SplitMethod.ByUsage => "Theo mức độ sử dụng",
+                            SplitMethod.Equal => "Chia đều",
+                            SplitMethod.Custom => "Tùy chỉnh",
+                            _ => "Không xác định"
+                        };
+                    }
+                    <span class="badge bg-info ms-2">@splitMethodDisplay</span>
                 </div>
                 
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Thành viên</th>
-                                <th>Tỷ lệ sở hữu</th>
-                                <th>Tỷ lệ chia</th>
-                                <th>Số tiền</th>
-                                <th>Đã thanh toán</th>
-                                <th>Còn nợ</th>
-                                <th>Trạng thái</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-xs bg-primary text-white me-2">NV</div>
-                                        Nguyễn Văn A
-                                    </div>
-                                </td>
-                                <td>30%</td>
-                                <td>30%</td>
-                                <td><strong>150,000 đ</strong></td>
-                                <td class="text-success">150,000 đ</td>
-                                <td class="text-success">0 đ</td>
-                                <td><span class="badge bg-success">Đã thanh toán</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-xs bg-success text-white me-2">LT</div>
-                                        Lê Thị B
-                                    </div>
-                                </td>
-                                <td>30%</td>
-                                <td>30%</td>
-                                <td><strong>150,000 đ</strong></td>
-                                <td class="text-success">150,000 đ</td>
-                                <td class="text-success">0 đ</td>
-                                <td><span class="badge bg-success">Đã thanh toán</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-xs bg-warning text-white me-2">TT</div>
-                                        Trần Văn C
-                                    </div>
-                                </td>
-                                <td>25%</td>
-                                <td>25%</td>
-                                <td><strong>125,000 đ</strong></td>
-                                <td class="text-success">125,000 đ</td>
-                                <td class="text-success">0 đ</td>
-                                <td><span class="badge bg-success">Đã thanh toán</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-xs bg-info text-white me-2">PH</div>
-                                        Phạm Văn D
-                                    </div>
-                                </td>
-                                <td>15%</td>
-                                <td>15%</td>
-                                <td><strong>75,000 đ</strong></td>
-                                <td class="text-success">75,000 đ</td>
-                                <td class="text-success">0 đ</td>
-                                <td><span class="badge bg-success">Đã thanh toán</span></td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <tr class="table-light">
-                                <th colspan="3">Tổng cộng</th>
-                                <th>500,000 đ</th>
-                                <th class="text-success">500,000 đ</th>
-                                <th class="text-success">0 đ</th>
-                                <th></th>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+                @if (Model.Split != null && Model.Split.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Thành viên</th>
+                                    <th>Tỷ lệ sở hữu</th>
+                                    <th>Tỷ lệ chia</th>
+                                    <th>Số tiền</th>
+                                    <th>Đã thanh toán</th>
+                                    <th>Còn nợ</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var splitItem in Model.Split.OrderByDescending(kvp => kvp.Value))
+                                {
+                                    var userId = splitItem.Key;
+                                    var userAmount = splitItem.Value;
+                                    var user = Model.Users.ContainsKey(userId) ? Model.Users[userId] : null;
+                                    var userName = user?.FullName ?? (user != null ? (user.FirstName + " " + user.LastName).Trim() : $"User {userId}");
+                                    var userInitials = userName.Split(' ').Take(2).Select(n => n.Length > 0 ? n[0] : 'U').Aggregate("", (a, b) => a + b).ToUpper();
+                                    if (string.IsNullOrEmpty(userInitials)) userInitials = "U";
+                                    
+                                    var ownershipPercent = Model.OwnershipPercentages.ContainsKey(userId) ? Model.OwnershipPercentages[userId] : 0;
+                                    var splitPercent = Model.Expense?.Amount > 0 ? (userAmount / Model.Expense.Amount) * 100 : 0;
+                                    
+                                    var userPayments = Model.Payments.Where(p => p.UserId == userId && p.Status == PaymentStatus.Completed).ToList();
+                                    var userPaidAmount = userPayments.Sum(p => p.Amount);
+                                    var userOutstanding = userAmount - userPaidAmount;
+                                    
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-xs bg-primary text-white me-2">@userInitials</div>
+                                                @userName
+                                            </div>
+                                        </td>
+                                        <td>@ownershipPercent.ToString("F1")%</td>
+                                        <td>@splitPercent.ToString("F1")%</td>
+                                        <td><strong>@userAmount.ToString("N0")₫</strong></td>
+                                        <td class="text-success">@userPaidAmount.ToString("N0")₫</td>
+                                        <td class="@(userOutstanding > 0 ? "text-danger" : "text-success")">@userOutstanding.ToString("N0")₫</td>
+                                        <td>
+                                            @if (userOutstanding <= 0 && userAmount > 0)
+                                            {
+                                                <span class="badge bg-success">Đã thanh toán</span>
+                                            }
+                                            else if (userPaidAmount > 0)
+                                            {
+                                                <span class="badge bg-warning">Đang thanh toán</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Chưa thanh toán</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                @{
+                                    var totalSplit = Model.Split.Values.Sum();
+                                    var totalPaid = Model.Payments.Where(p => p.Status == PaymentStatus.Completed).Sum(p => p.Amount);
+                                    var totalOutstanding = totalSplit - totalPaid;
+                                }
+                                <tr class="table-light">
+                                    <th colspan="3">Tổng cộng</th>
+                                    <th>@totalSplit.ToString("N0")₫</th>
+                                    <th class="text-success">@totalPaid.ToString("N0")₫</th>
+                                    <th class="@(totalOutstanding > 0 ? "text-danger" : "text-success")">@totalOutstanding.ToString("N0")₫</th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>Chưa có thông tin phân bổ chi phí
+                    </div>
+                }
             </div>
         </div>
 
@@ -234,60 +281,59 @@
                 </h6>
             </div>
             <div class="card-body">
-                <div class="timeline">
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-success"></div>
-                        <div class="timeline-content">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <h6 class="mb-1">Nguyễn Văn A đã thanh toán</h6>
-                                    <p class="text-muted mb-1 small">150,000 đ</p>
-                                    <small class="text-muted">20/10/2024 15:30</small>
+                @if (Model.Payments != null && Model.Payments.Any())
+                {
+                    <div class="timeline">
+                        @foreach (var payment in Model.Payments.OrderByDescending(p => p.CompletedAt ?? p.PaymentDate))
+                        {
+                            var paymentUser = Model.Users.ContainsKey(payment.UserId) ? Model.Users[payment.UserId] : null;
+                            var paymentUserName = paymentUser?.FullName ?? (paymentUser != null ? (paymentUser.FirstName + " " + paymentUser.LastName).Trim() : $"User {payment.UserId}");
+                            
+                            var paymentStatusBadge = payment.Status switch
+                            {
+                                PaymentStatus.Completed => ("bg-success", "Hoàn thành"),
+                                PaymentStatus.Processing => ("bg-warning", "Đang xử lý"),
+                                PaymentStatus.Pending => ("bg-secondary", "Chờ thanh toán"),
+                                PaymentStatus.Failed => ("bg-danger", "Thất bại"),
+                                PaymentStatus.Refunded => ("bg-info", "Đã hoàn tiền"),
+                                _ => ("bg-secondary", "Không xác định")
+                            };
+                            
+                            var paymentMarkerColor = payment.Status == PaymentStatus.Completed ? "bg-success" : 
+                                            payment.Status == PaymentStatus.Failed ? "bg-danger" : "bg-warning";
+                            
+                            var paymentDate = payment.CompletedAt ?? payment.PaymentDate;
+                            
+                            <div class="timeline-item">
+                                <div class="timeline-marker @paymentMarkerColor"></div>
+                                <div class="timeline-content">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">@paymentUserName @(payment.Status == PaymentStatus.Completed ? "đã thanh toán" : "thanh toán")</h6>
+                                            <p class="text-muted mb-1 small">@payment.Amount.ToString("N0")₫</p>
+                                            @if (!string.IsNullOrEmpty(payment.Description))
+                                            {
+                                                <p class="text-muted mb-1 small">@payment.Description</p>
+                                            }
+                                            <small class="text-muted">@paymentDate.ToString("dd/MM/yyyy HH:mm")</small>
+                                            @if (!string.IsNullOrEmpty(payment.TransactionId))
+                                            {
+                                                <br><small class="text-muted">Mã GD: @payment.TransactionId</small>
+                                            }
+                                        </div>
+                                        <span class="badge @paymentStatusBadge.Item1">@paymentStatusBadge.Item2</span>
+                                    </div>
                                 </div>
-                                <span class="badge bg-success">Hoàn thành</span>
                             </div>
-                        </div>
+                        }
                     </div>
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-success"></div>
-                        <div class="timeline-content">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <h6 class="mb-1">Lê Thị B đã thanh toán</h6>
-                                    <p class="text-muted mb-1 small">150,000 đ</p>
-                                    <small class="text-muted">20/10/2024 16:15</small>
-                                </div>
-                                <span class="badge bg-success">Hoàn thành</span>
-                            </div>
-                        </div>
+                }
+                else
+                {
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>Chưa có lịch sử thanh toán nào
                     </div>
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-success"></div>
-                        <div class="timeline-content">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <h6 class="mb-1">Trần Văn C đã thanh toán</h6>
-                                    <p class="text-muted mb-1 small">125,000 đ</p>
-                                    <small class="text-muted">21/10/2024 10:20</small>
-                                </div>
-                                <span class="badge bg-success">Hoàn thành</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-success"></div>
-                        <div class="timeline-content">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <h6 class="mb-1">Phạm Văn D đã thanh toán</h6>
-                                    <p class="text-muted mb-1 small">75,000 đ</p>
-                                    <small class="text-muted">21/10/2024 11:45</small>
-                                </div>
-                                <span class="badge bg-success">Hoàn thành</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                }
             </div>
         </div>
 
@@ -297,61 +343,45 @@
                 <h6 class="mb-0">
                     <i class="bi bi-paperclip me-2"></i>File đính kèm
                 </h6>
-                <button class="btn btn-sm btn-primary">
-                    <i class="bi bi-plus-lg me-1"></i>Thêm file
-                </button>
             </div>
             <div class="card-body">
-                <div class="list-group list-group-flush">
-                    <div class="list-group-item px-0">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center">
-                                <div class="bg-danger bg-opacity-10 p-2 rounded me-3">
-                                    <i class="bi bi-file-earmark-pdf text-danger fs-4"></i>
+                @if (!string.IsNullOrEmpty(Model.Expense?.ReceiptPath))
+                {
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item px-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    @{
+                                        var fileExtension = System.IO.Path.GetExtension(Model.Expense.ReceiptPath).ToLower();
+                                        var isImage = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp" }.Contains(fileExtension);
+                                        var isPdf = fileExtension == ".pdf";
+                                    }
+                                    <div class="@(isPdf ? "bg-danger" : isImage ? "bg-primary" : "bg-secondary") bg-opacity-10 p-2 rounded me-3">
+                                        <i class="bi @(isPdf ? "bi-file-earmark-pdf" : isImage ? "bi-image" : "bi-file-earmark") @(isPdf ? "text-danger" : isImage ? "text-primary" : "text-secondary") fs-4"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1">@System.IO.Path.GetFileName(Model.Expense.ReceiptPath)</h6>
+                                        <small class="text-muted">@Model.Expense.CreatedAt.ToString("dd/MM/yyyy")</small>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h6 class="mb-1">Hóa đơn sạc điện.pdf</h6>
-                                    <small class="text-muted">2.5 MB • 18/10/2024</small>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="@Model.Expense.ReceiptPath" target="_blank" class="btn btn-outline-primary" title="Xem">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="@Model.Expense.ReceiptPath" download class="btn btn-outline-primary" title="Tải về">
+                                        <i class="bi bi-download"></i>
+                                    </a>
                                 </div>
-                            </div>
-                            <div class="btn-group btn-group-sm">
-                                <button class="btn btn-outline-primary" title="Xem">
-                                    <i class="bi bi-eye"></i>
-                                </button>
-                                <button class="btn btn-outline-primary" title="Tải về">
-                                    <i class="bi bi-download"></i>
-                                </button>
-                                <button class="btn btn-outline-danger" title="Xóa">
-                                    <i class="bi bi-trash"></i>
-                                </button>
                             </div>
                         </div>
                     </div>
-                    <div class="list-group-item px-0">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center">
-                                <div class="bg-primary bg-opacity-10 p-2 rounded me-3">
-                                    <i class="bi bi-image text-primary fs-4"></i>
-                                </div>
-                                <div>
-                                    <h6 class="mb-1">Ảnh chụp máy sạc.jpg</h6>
-                                    <small class="text-muted">1.8 MB • 18/10/2024</small>
-                                </div>
-                            </div>
-                            <div class="btn-group btn-group-sm">
-                                <button class="btn btn-outline-primary" title="Xem">
-                                    <i class="bi bi-eye"></i>
-                                </button>
-                                <button class="btn btn-outline-primary" title="Tải về">
-                                    <i class="bi bi-download"></i>
-                                </button>
-                                <button class="btn btn-outline-danger" title="Xóa">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </div>
-                        </div>
+                }
+                else
+                {
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle me-2"></i>Chưa có file đính kèm
                     </div>
-                </div>
+                }
             </div>
         </div>
     </div>
@@ -369,31 +399,48 @@
                 <div class="mb-3">
                     <label class="form-label small text-muted">Danh mục</label>
                     <p class="mb-0">
-                        <i class="bi bi-lightning-charge me-1"></i>Sạc điện
+                        <i class="bi bi-lightning-charge me-1"></i>@(Model.Expense?.ExpenseCategory?.CategoryName ?? "N/A")
                     </p>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small text-muted">Mô tả</label>
-                    <p class="mb-0">
-                        Chi phí sạc điện tháng 10/2024 tại trạm sạc VinFast, 
-                        trạm số 3, khu vực Thành phố Hồ Chí Minh.
-                    </p>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label small text-muted">Ghi chú</label>
-                    <p class="mb-0 text-muted">
-                        <i>Sạc từ 20% đến 100% pin</i>
-                    </p>
-                </div>
+                @if (!string.IsNullOrEmpty(Model.Expense?.Description))
+                {
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Mô tả</label>
+                        <p class="mb-0">
+                            @Model.Expense.Description
+                        </p>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.Expense?.Notes))
+                {
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Ghi chú</label>
+                        <p class="mb-0 text-muted">
+                            <i>@Model.Expense.Notes</i>
+                        </p>
+                    </div>
+                }
                 <hr>
                 <div class="mb-3">
                     <label class="form-label small text-muted">ID chi phí</label>
-                    <p class="mb-0 font-monospace small">EXP-2024-001</p>
+                    <p class="mb-0 font-monospace small">EXP-@(Model.Expense?.ExpenseId ?? 0)</p>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small text-muted">Mã tham chiếu</label>
-                    <p class="mb-0 font-monospace small">REF-20241018-001</p>
-                </div>
+                @if (Model.Expense?.ApprovedAt.HasValue == true)
+                {
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Ngày duyệt</label>
+                        <p class="mb-0">@Model.Expense.ApprovedAt.Value.ToString("dd/MM/yyyy HH:mm")</p>
+                    </div>
+                }
+                @if (Model.Expense?.Status == ExpenseStatus.Rejected && !string.IsNullOrEmpty(Model.Expense.RejectionReason))
+                {
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Lý do từ chối</label>
+                        <p class="mb-0 text-danger">
+                            @Model.Expense.RejectionReason
+                        </p>
+                    </div>
+                }
             </div>
         </div>
 
@@ -426,30 +473,38 @@
         <div class="card">
             <div class="card-header">
                 <h6 class="mb-0">
-                    <i class="bi bi-link-45deg me-2"></i>Chi phí liên quan
+                    <i class="bi bi-link-45deg me-2"></i>Thông tin nhóm
                 </h6>
             </div>
             <div class="card-body">
-                <div class="list-group list-group-flush">
-                    <a href="#" class="list-group-item list-group-item-action px-0">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <h6 class="mb-1">Phí sạc điện tháng 9/2024</h6>
-                                <small class="text-muted">450,000 đ</small>
-                            </div>
-                            <span class="badge bg-success">Đã thanh toán</span>
+                @if (Model.Expense?.CoOwnerGroup != null)
+                {
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Tên nhóm</label>
+                        <p class="mb-0">@Model.Expense.CoOwnerGroup.GroupName</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Xe</label>
+                        <p class="mb-0">@(Model.Expense.Vehicle?.Brand ?? "") @(Model.Expense.Vehicle?.Model ?? "")</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Biển số</label>
+                        <p class="mb-0">@(Model.Expense.Vehicle?.LicensePlate ?? "")</p>
+                    </div>
+                    @if (Model.Split != null && Model.Split.Any())
+                    {
+                        <div class="mb-3">
+                            <label class="form-label small text-muted">Số thành viên</label>
+                            <p class="mb-0">@Model.Split.Count thành viên</p>
                         </div>
-                    </a>
-                    <a href="#" class="list-group-item list-group-item-action px-0">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <h6 class="mb-1">Bảo dưỡng định kỳ</h6>
-                                <small class="text-muted">2,000,000 đ</small>
-                            </div>
-                            <span class="badge bg-success">Đã thanh toán</span>
-                        </div>
-                    </a>
-                </div>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle me-2"></i>Không có thông tin nhóm
+                    </div>
+                }
             </div>
         </div>
     </div>

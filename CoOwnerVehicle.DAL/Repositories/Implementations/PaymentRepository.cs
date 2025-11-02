@@ -45,6 +45,13 @@ namespace CoOwnerVehicle.DAL.Repositories.Implementations
 		{
 			return _context.SaveChangesAsync(cancellationToken);
 		}
+
+		public List<PaymentMethod> GetAllPaymentMethods()
+		{
+			return Enum.GetValues(typeof(PaymentMethod))
+				.Cast<PaymentMethod>()
+				.ToList();
+		}
 	}
 }
 

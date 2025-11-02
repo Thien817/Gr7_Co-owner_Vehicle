@@ -13,12 +13,14 @@ namespace Co_owner_Vehicle.Pages.Expenses
         private readonly IExpenseService _expenseService;
         private readonly IVehicleService _vehicleService;
         private readonly IGroupService _groupService;
+        private readonly IPaymentService _paymentService;
 
-        public IndexModel(IExpenseService expenseService, IVehicleService vehicleService, IGroupService groupService)
+        public IndexModel(IExpenseService expenseService, IVehicleService vehicleService, IGroupService groupService, IPaymentService paymentService)
         {
             _expenseService = expenseService;
             _vehicleService = vehicleService;
             _groupService = groupService;
+            _paymentService = paymentService;
         }
 
         public ExpenseStats Stats { get; set; } = new();
@@ -112,30 +114,36 @@ namespace Co_owner_Vehicle.Pages.Expenses
             }
             var query = allExpenses.AsQueryable();
 
-            // This month expenses
+            // This month expenses (for counting all statuses)
             var thisMonthExpenses = query
                 .Where(e => e.ExpenseDate >= thisMonth)
                 .ToList();
 
-            var totalThisMonth = thisMonthExpenses.Sum(e => e.Amount);
             var approvedThisMonth = thisMonthExpenses.Count(e => e.Status == ExpenseStatus.Approved);
             var pendingThisMonth = thisMonthExpenses.Count(e => e.Status == ExpenseStatus.Pending);
 
-            // Last month for comparison
-            var lastMonthExpenses = query
-                .Where(e => e.ExpenseDate >= lastMonth && e.ExpenseDate < thisMonth)
+            // This month APPROVED expenses only (for calculating totals)
+            var thisMonthApprovedExpenses = query
+                .Where(e => e.ExpenseDate >= thisMonth && e.Status == ExpenseStatus.Approved)
                 .ToList();
 
-            var totalLastMonth = lastMonthExpenses.Sum(e => e.Amount);
+            var totalThisMonth = thisMonthApprovedExpenses.Sum(e => e.Amount);
+
+            // Last month APPROVED expenses for comparison
+            var lastMonthApprovedExpenses = query
+                .Where(e => e.ExpenseDate >= lastMonth && e.ExpenseDate < thisMonth && e.Status == ExpenseStatus.Approved)
+                .ToList();
+
+            var totalLastMonth = lastMonthApprovedExpenses.Sum(e => e.Amount);
             var percentageChange = totalLastMonth > 0 
                 ? ((totalThisMonth - totalLastMonth) / totalLastMonth) * 100 
                 : 0;
 
-            // User's share this month
+            // User's share this month (only approved expenses)
             decimal userShareThisMonth = 0;
             if (!isAdmin && !isStaff)
             {
-                foreach (var expense in thisMonthExpenses)
+                foreach (var expense in thisMonthApprovedExpenses)
                 {
                     var userShare = await CalculateUserShareAsync(expense, currentUserId);
                     userShareThisMonth += userShare;
@@ -275,6 +283,121 @@ namespace Co_owner_Vehicle.Pages.Expenses
 
             // Default or other methods
             return expense.Amount * (ownershipPercentage / 100);
+        }
+
+        [BindProperty]
+        public string? RejectionReason { get; set; }
+
+        public async Task<IActionResult> OnPostApproveAsync(int id)
+        {
+            var currentUserId = this.GetCurrentUserId();
+            var isAdmin = this.IsAdmin();
+            var isStaff = this.IsStaff();
+
+            if (currentUserId == 0 || (!isAdmin && !isStaff))
+            {
+                TempData["Error"] = "Bạn không có quyền duyệt chi phí";
+                return RedirectToPage();
+            }
+
+            try
+            {
+                var expense = await _expenseService.GetExpenseByIdAsync(id);
+                if (expense == null)
+                {
+                    TempData["Error"] = "Không tìm thấy chi phí";
+                    return RedirectToPage();
+                }
+
+                if (expense.Status != ExpenseStatus.Pending)
+                {
+                    TempData["Error"] = "Chi phí này đã được xử lý";
+                    return RedirectToPage();
+                }
+
+                var success = await _expenseService.ApproveExpenseAsync(id, currentUserId);
+                if (success)
+                {
+                    // Tự động tạo Payment records cho tất cả members khi expense được approve
+                    // Chỉ tạo nếu chưa có payment records nào cho expense này
+                    try
+                    {
+                        var existingPayments = await _paymentService.GetPaymentsByExpenseIdAsync(id);
+                        if (!existingPayments.Any())
+                        {
+                            await _paymentService.CreatePaymentsForExpenseSplitAsync(id);
+                        }
+                        TempData["Success"] = $"Đã duyệt chi phí '{expense.ExpenseTitle}' thành công!";
+                    }
+                    catch (Exception paymentEx)
+                    {
+                        // Log lỗi nhưng vẫn coi như approve thành công
+                        TempData["Success"] = $"Đã duyệt chi phí '{expense.ExpenseTitle}' thành công!";
+                        TempData["Warning"] = $"Chi phí đã được duyệt nhưng có lỗi khi tạo payment records: {paymentEx.Message}";
+                    }
+                }
+                else
+                {
+                    TempData["Error"] = "Không thể duyệt chi phí. Vui lòng thử lại.";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"Lỗi khi duyệt chi phí: {ex.Message}";
+            }
+
+            return RedirectToPage();
+        }
+
+        public async Task<IActionResult> OnPostRejectAsync(int id)
+        {
+            var currentUserId = this.GetCurrentUserId();
+            var isAdmin = this.IsAdmin();
+            var isStaff = this.IsStaff();
+
+            if (currentUserId == 0 || (!isAdmin && !isStaff))
+            {
+                TempData["Error"] = "Bạn không có quyền từ chối chi phí";
+                return RedirectToPage();
+            }
+
+            try
+            {
+                var expense = await _expenseService.GetExpenseByIdAsync(id);
+                if (expense == null)
+                {
+                    TempData["Error"] = "Không tìm thấy chi phí";
+                    return RedirectToPage();
+                }
+
+                if (expense.Status != ExpenseStatus.Pending)
+                {
+                    TempData["Error"] = "Chi phí này đã được xử lý";
+                    return RedirectToPage();
+                }
+
+                if (string.IsNullOrWhiteSpace(RejectionReason))
+                {
+                    TempData["Error"] = "Vui lòng nhập lý do từ chối";
+                    return RedirectToPage();
+                }
+
+                var success = await _expenseService.RejectExpenseAsync(id, currentUserId, RejectionReason);
+                if (success)
+                {
+                    TempData["Success"] = $"Đã từ chối chi phí '{expense.ExpenseTitle}'";
+                }
+                else
+                {
+                    TempData["Error"] = "Không thể từ chối chi phí. Vui lòng thử lại.";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"Lỗi khi từ chối chi phí: {ex.Message}";
+            }
+
+            return RedirectToPage();
         }
     }
 

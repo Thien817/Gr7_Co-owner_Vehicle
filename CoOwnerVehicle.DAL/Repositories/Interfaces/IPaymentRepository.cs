@@ -11,6 +11,7 @@ namespace CoOwnerVehicle.DAL.Repositories.Interfaces
 		void Update(Payment entity);
 		void Remove(Payment entity);
 		Task SaveChangesAsync(CancellationToken cancellationToken = default);
+		List<PaymentMethod> GetAllPaymentMethods();
 	}
 }
 
