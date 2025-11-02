@@ -34,8 +34,6 @@ namespace CoOwnerVehicle.DAL.Repositories.Implementations
             _dbSet.Update(entity);
         }
 
-        
-
         public Task SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             return _context.SaveChangesAsync(cancellationToken);
